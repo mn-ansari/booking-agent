@@ -1,0 +1,65 @@
+name: salondesk
+x-api: &api
+  build: ./api
+  env_file: .env
+  environment:
+    DATABASE_URL: ${DATABASE_URL:-postgresql://salon:${POSTGRES_PASSWORD:-}@postgres:5432/salon}
+    REDIS_URL: redis://redis:6379/0
+  depends_on:
+    redis:
+      condition: service_healthy
+  restart: unless-stopped
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: salon
+      POSTGRES_USER: salon
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_INITDB_ARGS: --encoding=UTF8
+    volumes:
+      - salon-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL","pg_isready -U salon -d salon"]
+      interval: 5s
+      timeout: 4s
+      retries: 20
+    restart: unless-stopped
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server","--appendonly","yes"]
+    volumes:
+      - salon-jobs:/data
+    healthcheck:
+      test: ["CMD","redis-cli","ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+  api:
+    <<: *api
+    healthcheck:
+      test: ["CMD","python","-c","import urllib.request; urllib.request.urlopen('http://localhost:8000/api/health',timeout=2)"]
+      interval: 10s
+      timeout: 4s
+      retries: 12
+  worker:
+    <<: *api
+    command: ["python","-m","app.worker"]
+  dispatcher:
+    <<: *api
+    command: ["python","-c","from app.delivery import dispatch; dispatch()"]
+  web:
+    build:
+      context: ./web
+      args:
+        API_INTERNAL_URL: http://api:8000
+    depends_on:
+      api:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:${WEB_PORT:-3000}:3000"
+    restart: unless-stopped
+volumes:
+  salon-data:
+  salon-jobs:

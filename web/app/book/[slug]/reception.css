@@ -1,0 +1,104 @@
+.reception-page {
+  --ink: #18213b;
+  --muted: #56637b;
+  --green: #405bb7;
+  --line: #dce1e9;
+  --surface: #f6f7fa;
+  min-height: 100dvh;
+  background: var(--surface);
+  color: var(--ink);
+  font-family: var(--sans);
+}
+
+.reception-page :is(h1, h2, .brand) {
+  font-family: inherit;
+  font-weight: 650;
+  letter-spacing: -.035em;
+}
+.reception-page .customer { max-width: 1220px; }
+.reception-page .customer-top { min-height: 68px; gap: 12px; }
+.reception-page .brand { font-size: 1.15rem; overflow-wrap: anywhere; }
+.reception-page .mark { background: #202c4b; color: #dde5ff; flex: none; }
+.reception-page .customer-layout {
+  grid-template-columns: minmax(220px, .55fr) minmax(0, 1.45fr);
+  gap: clamp(16px, 2vw, 28px);
+  margin-top: 24px;
+  align-items: start;
+}
+.reception-page .customer-layout > * { min-width: 0; gap: 12px; }
+.reception-page .panel, .reception-page .studio-card, .reception-page details {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: white;
+  box-shadow: none;
+}
+.reception-page .panel { padding: clamp(16px, 2vw, 28px); }
+.reception-page h2 { font-size: 1.35rem; line-height: 1.25; }
+.studio-card, .studio-identity { padding: 18px; overflow-wrap: anywhere; }
+.studio-identity {
+  display: grid;
+  gap: 12px;
+  background: #202c4b;
+  color: white;
+  border-radius: 12px;
+}
+.studio-title, .studio-identity p, .studio-card h2 {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.studio-title svg, .studio-identity p svg, .studio-card h2 svg { flex: none; }
+.studio-title svg { color: #b7c9ff; }
+.studio-identity p, .studio-identity a { color: #dce5fa; font-size: .9rem; }
+.studio-identity label { font-size: .875rem; }
+.studio-card h2 { font-size: 1rem; margin-bottom: 12px; }
+.studio-card h2 svg { color: #526aa8; }
+.studio-hours { margin: 0; font-size: .875rem; }
+.studio-hours div { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 4px 12px; padding: 4px 0; }
+.studio-hours dd { margin: 0; font-variant-numeric: tabular-nums; color: var(--muted); }
+.studio-card .menurow { font-size: .9rem; }
+.studio-card .menurow strong { flex: none; font-variant-numeric: tabular-nums; }
+.studio-notes p { margin-top: 6px; color: var(--muted); font-size: .9rem; }
+
+.reception-page .tabs {
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  border: 1px solid var(--line);
+  background: white;
+  padding: 5px;
+  border-radius: 12px;
+}
+.reception-page .tabs button { justify-content: center; min-height: 42px; gap: 7px; }
+.reception-page .tabs button:hover { background: #eff2fa; }
+.reception-page .tabs button.active { background: #202c4b; color: white; box-shadow: none; }
+.reception-page :is(input, textarea, select, .secondary) { border-color: #c6cedc; }
+.reception-page :is(input, select, textarea):focus {
+  border-color: #617dd4;
+  box-shadow: 0 0 0 3px #dce5ff;
+}
+.reception-page :is(button, a, summary):focus-visible { outline-color: #6785e0; }
+.reception-page .primary { background: var(--green); border-color: var(--green); }
+.reception-page .primary:hover { background: #334b99; }
+.reception-page :is(.secondary:hover, input[readonly], .slotbox, .summary, .bubble) { background: #f1f4fa; }
+.reception-page :is(.notice, .preview, .bubble.user) { background: #e8edfd; color: #2c417b; }
+.reception-page .panel .bubble { color: var(--ink); }
+.reception-page .slots button { min-height: 34px; font-variant-numeric: tabular-nums; }
+.reception-page .slots button:hover { border-color: #617dd4; }
+.reception-page .slots button.selected { background: var(--green); color: white; }
+
+@media (max-width: 760px) {
+  .reception-page .customer-layout { grid-template-columns: minmax(0, 1fr); margin-top: 14px; }
+  .reception-page .customer-layout > div { grid-row: 1; }
+  .reception-page .customer-layout aside { padding: 0; border: 0; }
+  .reception-page .tabs { position: static; }
+}
+@media (min-width: 761px) {
+  .reception-page .customer-layout > div { grid-column: 2; grid-row: 1; }
+  .reception-page .customer-layout aside { grid-column: 1; grid-row: 1; padding: 0; border: 0; }
+}
+@media (max-width: 520px) {
+  .reception-page .customer { padding-inline: 12px; }
+  .reception-page .tabs button { flex-direction: column; gap: 3px; padding: 5px 2px; font-size: .875rem; }
+  .reception-page .customer-top { padding-block: 10px; min-height: 56px; }
+}
