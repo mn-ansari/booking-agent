@@ -79,7 +79,7 @@ def member(request: Request):
             (digest(request.cookies.get(COOKIE, "")),),
         ).fetchone()
     if not user:
-        deny(401, "Sign in to your salon workspace.")
+        deny(401, "Sign in to your booking workspace.")
     return user
 
 
@@ -118,7 +118,7 @@ def rate(request, route, n):
 def register(body: Register, request: Request, response: Response):
     rate(request, "signup", 10)
     if os.getenv("AUTH_MODE", "local") != "local":
-        deny(403, "Use the salon's Supabase sign-in.")
+        deny(403, "Use this workspace’s Supabase sign-in.")
     try:
         with db() as c:
             uid = create_workspace(
@@ -137,7 +137,7 @@ def register(body: Register, request: Request, response: Response):
 def login(body: LocalLogin, request: Request, response: Response):
     rate(request, "login", 25)
     if os.getenv("AUTH_MODE", "local") != "local":
-        deny(403, "Use the salon's Supabase sign-in.")
+        deny(403, "Use this workspace’s Supabase sign-in.")
     with db() as c:
         user = c.execute(
             "SELECT id,password FROM members WHERE email=%s", (body.email.lower(),)

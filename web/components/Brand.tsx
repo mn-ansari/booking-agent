@@ -1,11 +1,14 @@
-import { Scissors } from "lucide-react";
+import { Orbit } from "lucide-react";
+
+export const productName = "SlotNova";
+
 export default function Brand() {
   return (
     <div className="brand">
       <span className="mark">
-        <Scissors size={23} />
+        <Orbit size={23} aria-hidden="true" />
       </span>
-      <span>Salon Desk</span>
+      <span>{productName}</span>
     </div>
   );
 }

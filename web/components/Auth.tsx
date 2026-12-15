@@ -2,7 +2,7 @@
 import { useState, useEffect } from "react";
 import { Eye, EyeOff } from "lucide-react";
 import { ThemeSwitch } from "./WorkspaceTheme";
-import Brand from "./Brand";
+import Brand, { productName } from "./Brand";
 import { api } from "./lib";
 export default function Auth({ done }: { done: () => void }) {
   const [signup, setSignup] = useState(false),
@@ -36,7 +36,7 @@ export default function Auth({ done }: { done: () => void }) {
       else if (r.setup) {
         Z(true);
         setSignup(true);
-        setInfo("Complete your salon name and booking address.");
+        setInfo("Enter your business name and choose a booking page address.");
       } else done();
     } catch (err: any) {
       setError(err.message);
@@ -46,16 +46,16 @@ export default function Auth({ done }: { done: () => void }) {
   }
   return (
     <main className="auth">
-      <section className="auth-photo" aria-label="Salon Desk">
+      <section className="auth-photo" aria-label={productName}>
         <div className="photo-content">
           <Brand />
           <div>
             <h1>
-              Your reception,
+              Your bookings,
               <br />
               in one place.
             </h1>
-            <p>Manage appointments, staff schedules, and your AI receptionist from one workspace.</p>
+            <p>Manage appointments, coordinate your team’s schedule, and let your AI receptionist handle booking requests.</p>
           </div>
         </div>
       </section>
@@ -65,12 +65,8 @@ export default function Auth({ done }: { done: () => void }) {
           <div className="mobilebrand">
             <Brand />
           </div>
-          <h1>{signup ? "Create your salon" : "Sign in to Salon Desk"}</h1>
-          <p className="muted">
-            {signup
-              ? "Set up your salon’s private reception workspace."
-              : "Access your salon’s workspace."}
-          </p>
+          <h1>{signup ? "Create your booking workspace" : `Sign in to ${productName}`}</h1>
+          {signup && <p className="muted">Choose the name and web address people will use to book with you.</p>}
           <form onSubmit={submit}>
             {signup && (
               <>
@@ -78,7 +74,7 @@ export default function Auth({ done }: { done: () => void }) {
                   Business name
                   <input
                     name="name"
-                    placeholder="Your salon name"
+                    placeholder="Your business name"
                     required
                     maxLength={160}
                   />
@@ -87,7 +83,7 @@ export default function Auth({ done }: { done: () => void }) {
                   Booking page address
                   <input
                     name="slug"
-                    placeholder="your-salon"
+                    placeholder="your-business"
                     required
                     pattern="[a-z0-9][a-z0-9\-]{1,58}[a-z0-9]"
                     title="3–60 lowercase letters, numbers or hyphens"
@@ -104,7 +100,7 @@ export default function Auth({ done }: { done: () => void }) {
                 onChange={(e) => setEmail(e.target.value)}
                 autoComplete="username"
                 required
-                placeholder="you@salon.com"
+                placeholder="you@example.com"
               />
             </label>
             <label>
@@ -145,10 +141,10 @@ export default function Auth({ done }: { done: () => void }) {
                 ? "Please wait…"
                 : signup
                   ? "Create workspace"
-                  : "Sign in to workspace"}{" "}
+                  : "Sign in"}{" "}
             </button>
           </form>
-          <p className="auth-alternate">{signup ? "Already have an account?" : "New to Salon Desk?"}{" "}
+          <p className="auth-alternate">{signup ? "Already have an account?" : `New to ${productName}?`}{" "}
             <button className="text-button" onClick={() => { setSignup(!signup); setError(""); setInfo(""); }}>
               {signup ? "Sign in" : "Create account"}
             </button>

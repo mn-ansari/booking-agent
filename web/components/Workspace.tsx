@@ -24,7 +24,7 @@ import {
   X,
 } from "lucide-react";
 import { api, Obj, localTime, dayIn } from "./lib";
-import Brand from "./Brand";
+import Brand, { productName } from "./Brand";
 import { StaffInbox } from "./Reception";
 import Sources from "./Sources";
 import Auth from "./Auth";
@@ -464,7 +464,7 @@ export default function Workspace() {
     <div className="shell ds-shell">
       <Sidebar items={items} page={page} go={go} open={side} close={() => H(false)} badges={{Inbox:inbox.length + data.failures.length}}/>
       <div className="ds-main">
-        <Header brand="Salon Desk" section={page} user={data.user.email.split("@")[0]} role={data.user.role}
+        <Header brand={productName} section={page} user={data.user.email.split("@")[0]} role={data.user.role}
           notifications={inbox.length + data.failures.length} openNav={() => H(true)} goInbox={() => go("Inbox")} searchItems={searchItems}>
           {data.published_at && <a href={link} target="_blank" rel="noreferrer"><ExternalLink size={15}/>Live booking page</a>}
           {priv && <a href={link + "?preview=true"} target="_blank" rel="noreferrer"><ExternalLink size={15}/>Preview page</a>}

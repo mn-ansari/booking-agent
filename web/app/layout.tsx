@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
+import { productName } from "../components/Brand";
 import "./globals.css";
 export const metadata: Metadata = {
-  title: "Salon Desk | Reception workspace",
-  description: "Salon reception, service menus and appointments.",
+  title: `${productName} | Booking workspace`,
+  description: "Manage appointments, team schedules, and AI-assisted bookings.",
 };
 export default function Layout({ children }: { children: React.ReactNode }) {
   return (
