@@ -1,5 +1,6 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import {
   LayoutDashboard,
   CalendarDays,
@@ -59,11 +60,9 @@ const desc: Record<string, string> = {
 };
 function Calendar({
   data,
-  onBook,
   onEdit,
 }: {
   data: Obj;
-  onBook: () => void;
   onEdit: (r: Obj) => void;
 }) {
   const [branch, B] = useState(data.draft.branches[0]?.id || ""),
@@ -88,9 +87,6 @@ function Calendar({
     <section className="panel">
       <div className="section-head">
         <h2>Appointment calendar</h2>
-        <button className="primary" onClick={onBook}>
-          <Plus size={15} /> New appointment
-        </button>
       </div>
       <div className="grid2">
         <label>
@@ -177,7 +173,7 @@ function Calendar({
     </section>
   );
 }
-function Team({ data, refresh }: { data: Obj; refresh: () => Promise<void> }) {
+function Team({ data, refresh, actionHost }: { data: Obj; refresh: () => Promise<void>; actionHost: HTMLElement | null }) {
   const [err, E] = useState(""),
     [add, A] = useState(false),
     [selected, S] = useState(""),
@@ -204,20 +200,17 @@ function Team({ data, refresh }: { data: Obj; refresh: () => Promise<void> }) {
       <section className="panel">
         <div className="section-head">
           <h2>Workspace access</h2>
-          {data.user.role === "owner" && (
-            <button className="secondary" onClick={() => A(true)}>
+          {data.user.role === "owner" && actionHost && createPortal(
+            <button className="primary" onClick={() => A(true)}>
               <Plus size={15} /> Add member
-            </button>
+            </button>, actionHost
           )}
         </div>
-        {data.team.map((m: Obj) => (
-          <div className="listrow" key={m.id}>
-            <div>
-              <b>{m.email}</b>
-              <small>
-                {m.role} · {m.branches.join(", ") || "All branches"}
-              </small>
-            </div>
+        <div className="desk-table-wrap"><table className="desk-table"><thead><tr>
+          {["Workspace member","Role","Branches","Access"].map(label => <th scope="col" key={label}>{label}</th>)}
+        </tr></thead><tbody>{data.team.map((m: Obj) => (
+          <tr key={m.id}><td>{m.email}</td><td>{m.role}</td><td>{m.branches.join(", ") || "All branches"}</td><td>
+            <span className="pill">Active</span>
             {data.user.role === "owner" && m.role !== "owner" && (
               <button
                 className="text-button danger"
@@ -237,8 +230,8 @@ function Team({ data, refresh }: { data: Obj; refresh: () => Promise<void> }) {
                 {revoke === m.id ? "Confirm removal" : "Revoke"}
               </button>
             )}
-          </div>
-        ))}
+          </td></tr>
+        ))}</tbody></table></div>
       </section>
       {add && (
         <Modal title="Add team member" close={() => A(false)}>
@@ -273,6 +266,7 @@ function Team({ data, refresh }: { data: Obj; refresh: () => Promise<void> }) {
           </form>
         </Modal>
       )}
+      <div className="desk-columns">
       <section className="panel">
         <h2>Activity log</h2>
         {data.audit.map((a: Obj, i: number) => (
@@ -331,7 +325,7 @@ function Team({ data, refresh }: { data: Obj; refresh: () => Promise<void> }) {
             </button>
           </details>
         ))}
-      </section>
+      </section></div>
       {err && (
         <p role="alert" className="error">
           {err}
@@ -341,6 +335,7 @@ function Team({ data, refresh }: { data: Obj; refresh: () => Promise<void> }) {
   );
 }
 export default function Workspace() {
+  const [actionHost, setActionHost] = useState<HTMLDivElement | null>(null);
   const [data, D] = useState<Obj | null>(null),
     [state, U] = useState("load"),
     [page, P] = useState("Overview"),
@@ -470,7 +465,6 @@ export default function Workspace() {
       <Sidebar items={items} page={page} go={go} open={side} close={() => H(false)} badges={{Inbox:inbox.length + data.failures.length}}/>
       <div className="ds-main">
         <Header brand="Salon Desk" section={page} user={data.user.email.split("@")[0]} role={data.user.role}
-          date={new Date().toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric",timeZone:zone})}
           notifications={inbox.length + data.failures.length} openNav={() => H(true)} goInbox={() => go("Inbox")} searchItems={searchItems}>
           {data.published_at && <a href={link} target="_blank" rel="noreferrer"><ExternalLink size={15}/>Live booking page</a>}
           {priv && <a href={link + "?preview=true"} target="_blank" rel="noreferrer"><ExternalLink size={15}/>Preview page</a>}
@@ -481,8 +475,8 @@ export default function Workspace() {
         </Header>
         <main className="workspace ds-workspace">
           {page !== "Overview" && <div className="pagehead">
-            <div><span className="eyebrow">{cfg.name}</span><h1>{page}</h1><p>{desc[page]}</p></div>
-            {priv && <button className="primary" onClick={openPublish}><Radio size={16}/>Publish page</button>}
+            <div><h1>{page}</h1><p>{desc[page]}</p></div>
+            <div ref={setActionHost}>{page === "Appointments" && <button className="primary" onClick={newBooking}><Plus size={16}/>New appointment</button>}</div>
           </div>}
           {notice && (
             <div className="notice" role="status">
@@ -504,13 +498,14 @@ export default function Workspace() {
           {page === "Overview" && <DashboardOverview data={data} go={go} edit={edit} book={newBooking}/>}
           {page === "Appointments" && (
             <>
-              <Calendar data={data} onBook={newBooking} onEdit={edit} />
+              <Calendar data={data} onEdit={edit} />
               {!priv && <BranchBlock data={data} refresh={refresh} />}
             </>
           )}
           {page === "Inbox" && (
-            <>
-              <StaffInbox branches={cfg.branches} />
+            <div className="desk-columns inbox-columns">
+              <div className="inbox-reception"><StaffInbox branches={cfg.branches} /></div>
+              <div className="inbox-records">
               <section className="panel">
                 <h2>Staff callbacks</h2>
                 {!data.inbox.length && (
@@ -563,7 +558,8 @@ export default function Workspace() {
                   <p className="muted">No reported delivery failures.</p>
                 )}
               </section>
-            </>
+              </div>
+            </div>
           )}
           {page === "Business profile" && (
             <>
@@ -572,16 +568,16 @@ export default function Workspace() {
             </>
           )}
           {page === "Service menu" && (
-            <Collection kind="services" cfg={cfg} save={save} />
+            <Collection kind="services" cfg={cfg} save={save} actionHost={actionHost}/>
           )}
           {page === "Staff & hours" && (
             <>
-              <Collection kind="staff" cfg={cfg} save={save} />
+              <Collection kind="staff" cfg={cfg} save={save} actionHost={actionHost}/>
               <Collection kind="exceptions" cfg={cfg} save={save} />
             </>
           )}
           {page === "Knowledge" && (
-            <Collection kind="knowledge" cfg={cfg} save={save} />
+            <Collection kind="knowledge" cfg={cfg} save={save} actionHost={actionHost} publishedKnowledge={data.live?.knowledge}/>
           )}
           {page === "Agent & channels" && (
             <AgentSettings
@@ -592,13 +588,13 @@ export default function Workspace() {
             />
           )}
           {page === "Imports" && (
-            <>
+            <div className="desk-columns">
               <Imports cfg={cfg} save={save} revision={data.revision} />
               <Sources />
-            </>
+            </div>
           )}
           {page === "Access & activity" && (
-            <Team data={data} refresh={refresh} />
+            <Team data={data} refresh={refresh} actionHost={actionHost}/>
           )}
         </main>
       </div>

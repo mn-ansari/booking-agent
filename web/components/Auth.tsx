@@ -1,10 +1,12 @@
 "use client";
 import { useState, useEffect } from "react";
-import { ArrowUpRight, Eye, EyeOff, LockKeyhole } from "lucide-react";
+import { Eye, EyeOff } from "lucide-react";
+import { ThemeSwitch } from "./WorkspaceTheme";
 import Brand from "./Brand";
 import { api } from "./lib";
 export default function Auth({ done }: { done: () => void }) {
   const [signup, setSignup] = useState(false),
+    [email, setEmail] = useState(""),
     [show, setShow] = useState(false),
     [mode, setMode] = useState("local"),
     [busy, setBusy] = useState(false),
@@ -44,53 +46,31 @@ export default function Auth({ done }: { done: () => void }) {
   }
   return (
     <main className="auth">
-      <section className="auth-photo" aria-label="Salon studio interior">
+      <section className="auth-photo" aria-label="Salon Desk">
         <div className="photo-content">
           <Brand />
           <div>
-            <span className="eyebrow">SALON MANAGEMENT</span>
             <h1>
               Your reception,
               <br />
-              <em>in one place.</em>
+              in one place.
             </h1>
+            <p>Manage appointments, staff schedules, and your AI receptionist from one workspace.</p>
           </div>
         </div>
       </section>
       <section className="auth-side">
+        <ThemeSwitch/>
         <div className="auth-form">
           <div className="mobilebrand">
             <Brand />
           </div>
-          <span className="eyebrow">PRIVATE WORKSPACE</span>
-          <h1>{signup ? "Create your salon" : "Welcome back."}</h1>
+          <h1>{signup ? "Create your salon" : "Sign in to Salon Desk"}</h1>
           <p className="muted">
             {signup
               ? "Set up your salon’s private reception workspace."
-              : "Sign in to manage your salon and AI receptionist."}
+              : "Access your salon’s workspace."}
           </p>
-          <div className="switch">
-            <button
-              className={!signup ? "active" : ""}
-              onClick={() => {
-                setSignup(false);
-                setError("");
-                setInfo("");
-              }}
-            >
-              Sign in
-            </button>
-            <button
-              className={signup ? "active" : ""}
-              onClick={() => {
-                setSignup(true);
-                setError("");
-                setInfo("");
-              }}
-            >
-              Create account
-            </button>
-          </div>
           <form onSubmit={submit}>
             {signup && (
               <>
@@ -120,6 +100,8 @@ export default function Auth({ done }: { done: () => void }) {
               <input
                 name="email"
                 type="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
                 autoComplete="username"
                 required
                 placeholder="you@salon.com"
@@ -133,7 +115,7 @@ export default function Auth({ done }: { done: () => void }) {
                   type={show ? "text" : "password"}
                   autoComplete={signup ? "new-password" : "current-password"}
                   required
-                  minLength={10}
+                  minLength={!signup && mode === "local" && email.trim().toLowerCase() === "dr.sana@example.org" ? 6 : 10}
                   maxLength={200}
                   placeholder={
                     signup ? "At least 10 characters" : "Enter your password"
@@ -164,12 +146,13 @@ export default function Auth({ done }: { done: () => void }) {
                 : signup
                   ? "Create workspace"
                   : "Sign in to workspace"}{" "}
-              <ArrowUpRight size={17} />
             </button>
           </form>
-          <small className="secure">
-            <LockKeyhole size={14} /> Private salon workspace
-          </small>
+          <p className="auth-alternate">{signup ? "Already have an account?" : "New to Salon Desk?"}{" "}
+            <button className="text-button" onClick={() => { setSignup(!signup); setError(""); setInfo(""); }}>
+              {signup ? "Sign in" : "Create account"}
+            </button>
+          </p>
         </div>
       </section>
     </main>

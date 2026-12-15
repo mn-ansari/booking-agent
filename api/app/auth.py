@@ -7,17 +7,29 @@ import httpx
 from fastapi import APIRouter, Request, Response
 from psycopg.errors import UniqueViolation
 from psycopg.types.json import Jsonb
-from pydantic import EmailStr, Field
+from pydantic import EmailStr, Field, ValidationInfo, field_validator
 from .db import audit, db, deny, digest, limit
 from .models import Branch, Catalog, Label, Model
 
 router = APIRouter(prefix="/api/auth")
 COOKIE = "salon_session"
+DOCTOR_DEMO_EMAIL = "dr.sana@example.org"
 
 
 class Credentials(Model):
     email: EmailStr
     password: str = Field(min_length=10, max_length=200)
+
+
+class LocalLogin(Credentials):
+    password: str = Field(min_length=6, max_length=200)
+
+    @field_validator("password")
+    @classmethod
+    def check_length(cls, value: str, info: ValidationInfo):
+        if len(value) < 10 and str(info.data.get("email", "")).lower() != DOCTOR_DEMO_EMAIL:
+            raise ValueError("Password must contain at least 10 characters.")
+        return value
 
 
 class Register(Credentials):
@@ -122,7 +134,7 @@ def register(body: Register, request: Request, response: Response):
 
 
 @router.post("/login")
-def login(body: Credentials, request: Request, response: Response):
+def login(body: LocalLogin, request: Request, response: Response):
     rate(request, "login", 25)
     if os.getenv("AUTH_MODE", "local") != "local":
         deny(403, "Use the salon's Supabase sign-in.")

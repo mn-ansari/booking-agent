@@ -45,7 +45,12 @@ def migrate(connection, hosted):
             sql = file.read_text(encoding="utf-8")
             checksum = hashlib.sha256(sql.encode()).hexdigest()
             if file.name in history:
-                if history[file.name] != checksum:
+                accepted = {checksum}
+                if file.name == "0001_initial.sql":
+                    # The original baseline had one extra blank line at EOF.
+                    original = sql.rstrip("\n") + "\n\n"
+                    accepted.add(hashlib.sha256(original.encode()).hexdigest())
+                if history[file.name] not in accepted:
                     raise RuntimeError(f"Previously applied migration changed: {file.name}")
                 continue
             connection.execute(sql)

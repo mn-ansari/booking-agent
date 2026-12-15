@@ -1,0 +1,10 @@
+.env*
+**/.env*
+.local/
+.venv/
+.git/
+.ruff_cache/
+**/__pycache__/
+web/.next/
+web/node_modules/
+web/*.tsbuildinfo

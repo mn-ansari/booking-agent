@@ -1,10 +1,11 @@
 "use client";
 import { useState } from "react";
-import { CalendarCheck2, CalendarDays, PhoneCall, Radio, Settings2 } from "lucide-react";
-import { ActivityList, AnalyticsChart, CircularProgress, ReceptionStatus, StatCard, OverviewToolbar } from "./DashboardWidgets";
+import { CalendarCheck2, CalendarDays, ChevronRight, Inbox, MessageCircle, PhoneCall, Radio, Settings2 } from "lucide-react";
+import { ActivityList, AnalyticsChart, ChannelBreakdown, ReceptionStatus, StatCard, OverviewToolbar } from "./DashboardWidgets";
 import { dayIn, localTime, type Obj } from "./lib";
+import { useHandoffs } from "./Reception";
 
-const BLUE="#6686ed", PURPLE="#a08be3", CYAN="#44aabf";
+const BLUE="#477b9a", SLATE="#7894a5", PALE="#b9cbd6";
 const shift = (day: string, days: number) => new Date(Date.parse(day+"T12:00:00Z")+days*86400000).toISOString().slice(0,10);
 function range(period:string,today:string) {
   const monday=shift(today,-((new Date(today+"T12:00:00Z").getUTCDay()+6)%7));
@@ -16,13 +17,43 @@ function range(period:string,today:string) {
 }
 const channelNames:Record<string,string>={reception:"Reception",chat:"Chat",web:"Booking page",direct:"Booking page",voice:"Voice",whatsapp:"WhatsApp",seed:"Demo"};
 const when=(date:string,zone:string)=>new Date(date).toLocaleDateString("en-GB",{day:"numeric",month:"short",timeZone:zone});
-const initials=(name:string)=>name.split(/\s+/).filter(Boolean).slice(0,2).map(x=>x[0]).join("").toUpperCase();
+
+function InboxPreview({ callbacks, failures, branches, zone, open }: {
+  callbacks: Obj[]; failures: number; branches: Obj[]; zone: string; open: () => void;
+}) {
+  const [view, setView] = useState<"Callbacks" | "Live chats">("Callbacks");
+  const chats = view === "Live chats";
+  const { rows, readError } = useHandoffs(chats);
+  const branchName = (branch: string) => branches.find(b => b.id === branch)?.name || branch;
+  const entries = chats
+    ? (rows || []).filter(r => !r.closed).slice(0, 5).map(r => ({
+        id: r.id, title: branchName(r.branch), detail: r.items.at(-1)?.text,
+        meta: r.items.at(-1)?.by === "customer" ? "Customer" : "Reception",
+      }))
+    : callbacks.filter(r => r.status === "open").slice(0, 5).map(r => ({
+        id: r.id, title: r.contact, detail: r.summary, meta: when(r.created_at, zone),
+      }));
+  const Icon = chats ? MessageCircle : PhoneCall;
+  return <section className="ds-card overview-inbox" aria-label="Inbox preview">
+    <div className="ds-card-head"><h2><Inbox size={18}/>Inbox</h2><button onClick={open}>Open inbox</button></div>
+    <div className="inbox-views" role="group" aria-label="Inbox view">
+      {(["Callbacks", "Live chats"] as const).map(label =>
+        <button key={label} aria-pressed={view === label} onClick={() => setView(label)}>{label}</button>)}
+    </div>
+    {chats && readError && <p className="ds-empty" role="alert">{readError}</p>}
+    {entries.length ? <ul className="inbox-preview-list">{entries.map(entry =>
+      <li key={entry.id}><span className="ds-icon-tile"><Icon size={15}/></span>
+        <div><strong dir="auto">{entry.title}</strong><p dir="auto">{entry.detail}</p></div>
+        <small>{entry.meta}</small></li>)}</ul>
+      : !(chats && readError) && <p className="ds-empty">{chats ? rows ? "No open live chats." : "Loading live chats…" : "No open callback requests."}</p>}
+    {failures > 0 && <button className="inbox-issues" onClick={open}>{failures} delivery {failures === 1 ? "issue" : "issues"}<ChevronRight size={15}/></button>}
+  </section>;
+}
 
 export default function DashboardOverview({data,go,edit,book}: {
   data:Obj; go:(page:string)=>void; edit:(record:Obj)=>void; book:()=>void;
 }) {
   const [period,setPeriod]=useState("week");
-  const [section, setSection] = useState("schedule");
   const cfg=data.draft, zone=cfg.branches[0]?.timezone || "Asia/Karachi", today=dayIn(zone);
   const {days,start,previous}=range(period,today);
   const bookings:Obj[]=data.bookings, callbacks:Obj[]=data.inbox;
@@ -36,13 +67,13 @@ export default function DashboardOverview({data,go,edit,book}: {
     for(const day of dates) counts.set(day,(counts.get(day)||0)+1);
     return {label,color,values:days.map(day=>counts.get(day)||0)};
   };
-  const all=series(bookingDays,"Appointments",BLUE), confirmed=series(confirmedDays,"Confirmed",PURPLE), calls=series(callbackDays,"Callbacks",CYAN);
+  const all=series(bookingDays,"Appointments",BLUE), confirmed=series(confirmedDays,"Confirmed",SLATE), calls=series(callbackDays,"Callbacks",PALE);
   const prior=(dates:string[])=>dates.filter(d=>d>=previous && d<start).length;
   const selected=bookings.filter((_,i)=>bookingDays[i]>=start && bookingDays[i]<=days[days.length-1]);
   const channels=new Map<string,number>();
   for(const r of selected){const label=channelNames[r.channel]||r.channel; channels.set(label,(channels.get(label)||0)+1);}
   const sorted=[...channels].sort((a,b)=>b[1]-a[1]);
-  const segments=sorted.slice(0,3).map(([label,count],i)=>({label,count,color:[BLUE,PURPLE,CYAN][i]}));
+  const segments=sorted.slice(0,3).map(([label,count],i)=>({label,count,color:[BLUE,SLATE,PALE][i]}));
   if(sorted.length>3)segments.push({label:"Other",count:sorted.slice(3).reduce((n,[,c])=>n+c,0),color:"#98a5b7"});
   const next=bookings.filter(r=>r.status==="confirmed" && Date.parse(r.starts)>=Date.now()).sort((a,b)=>Date.parse(a.starts)-Date.parse(b.starts)).slice(0,4);
   const live=data.live?.agent;
@@ -52,30 +83,32 @@ export default function DashboardOverview({data,go,edit,book}: {
     id:String(r.id??i),title:priv?r.action:r.summary,detail:priv?r.item:r.status,
     time:when(r.created_at,zone),icon:!priv?PhoneCall:/booked|cancel|reschedul/i.test(r.action)?CalendarCheck2:/voice|publish/i.test(r.action)?Radio:Settings2
   }));
-  return <div className="ds-overview" data-section={section}>
-      <OverviewToolbar name={cfg.name} period={period} onPeriod={setPeriod} action="New appointment" onAction={book}/>
-      <div className="ds-kpis">
-        <StatCard label="Appointments" icon={CalendarDays} series={all} previous={prior(bookingDays)} comparison={comparison}/>
-        <StatCard label="Confirmed" icon={CalendarCheck2} series={confirmed} previous={prior(confirmedDays)} comparison={comparison}/>
-        <StatCard label="Callbacks" icon={PhoneCall} series={calls} previous={prior(callbackDays)} comparison={comparison}/>
-      </div>
-      <label className="ds-section-picker">Show
-        <select value={section} onChange={e => setSection(e.target.value)} aria-label="Overview section">
-          <option value="schedule">Upcoming appointments</option><option value="trend">Activity overview</option>
-          <option value="channels">Booking channels</option><option value="reception">Reception</option>
-          <option value="activity">{priv ? "Recent activity" : "Recent callbacks"}</option>
-        </select>
-      </label>
-      <section className="ds-card ds-schedule"><div className="ds-card-head"><h2>Upcoming appointments</h2><button onClick={()=>go("Appointments")}>View calendar</button></div>
-        {next.length ? <div className="ds-table-wrap"><table><thead><tr><th>Customer</th><th>Service</th><th>Date &amp; time</th><th>Stylist</th></tr></thead>
-          <tbody>{next.map(r=><tr key={r.id}><td><button onClick={()=>edit(r)}><span className="ds-initial">{initials(r.name)}</span>{r.name}</button></td><td>{r.snapshot.service}</td><td>{when(r.starts,r.snapshot.timezone)} · {localTime(r.starts,r.snapshot.timezone)}</td><td>{r.snapshot.stylist}</td></tr>)}</tbody>
-        </table></div>:<p className="ds-empty">No upcoming appointments.</p>}
+  return <div className="ds-overview">
+      <OverviewToolbar name={cfg.name} date={new Date().toLocaleDateString("en-GB",{weekday:"long",day:"numeric",month:"long",year:"numeric",timeZone:zone})} period={period} onPeriod={setPeriod} action="New appointment" onAction={book}/>
+      <div className="overview-agenda">
+      <section className="ds-card ds-schedule"><div className="ds-card-head"><h2><CalendarDays size={19}/>Upcoming appointments</h2><button onClick={()=>go("Appointments")}>View calendar</button></div>
+        {next.length ? <ol className="visit-agenda">{next.map(r => <li key={r.id}>
+          <button onClick={() => edit(r)}>
+            <time dateTime={r.starts}><b>{localTime(r.starts,r.snapshot.timezone)}</b><small>{when(r.starts,r.snapshot.timezone)}</small></time>
+            <span><strong dir="auto">{r.name}</strong><small>{r.snapshot.service} · {r.snapshot.stylist}</small></span>
+            <ChevronRight size={17} aria-hidden="true"/>
+          </button>
+        </li>)}</ol>:<div className="agenda-empty"><CalendarCheck2 size={23}/><div><b>No upcoming appointments</b><p>New confirmed bookings will appear here.</p></div></div>}
       </section>
-        <AnalyticsChart title="Activity overview" labels={days.map(d=>new Date(d+"T12:00:00Z").toLocaleDateString("en-GB",period==="month"?{day:"numeric",timeZone:"UTC"}:{weekday:"short",timeZone:"UTC"}))} series={[all,{...calls,color:PURPLE}]}/>
-        <CircularProgress title="Booking channels" label="bookings" segments={segments}/>
+        <div className="ds-kpis">
+          <StatCard label="Appointments" icon={CalendarDays} series={all} previous={prior(bookingDays)} comparison={comparison}/>
+          <StatCard label="Confirmed" icon={CalendarCheck2} series={confirmed} previous={prior(confirmedDays)} comparison={comparison}/>
+          <StatCard label="Callbacks" icon={PhoneCall} series={calls} previous={prior(callbackDays)} comparison={comparison}/>
+        </div>
+        <AnalyticsChart title="Booking activity" labels={days.map(d=>new Date(d+"T12:00:00Z").toLocaleDateString("en-GB",period==="month"?{day:"numeric",timeZone:"UTC"}:{weekday:"short",timeZone:"UTC"}))} series={[all,{...calls,color:SLATE}]}/>
+        <ActivityList title={priv?"Recent activity":"Recent callbacks"} items={activity} empty="No recent activity." action={<button onClick={()=>go(priv?"Access & activity":"Inbox")}>View all</button>}/>
+      </div>
+      <aside className="overview-reception" aria-label="Reception overview">
+      <InboxPreview callbacks={callbacks} failures={data.failures.length} branches={cfg.branches} zone={zone} open={()=>go("Inbox")}/>
       <ReceptionStatus status={published?"Published":"Draft"}
         metrics={[{label:"Web chat",value:chat?"Enabled":"Off"},{label:"Browser voice",value:voice?"Enabled":"Off"},{label:"Open callbacks",value:String(callbacks.filter(r=>r.status==="open").length)}]}
         footer={<>{priv && <button onClick={()=>go("Agent & channels")}><Settings2 size={14}/>Agent settings</button>}{priv && !data.capabilities.voice && data.capabilities.voice_preview ? <a href={`/book/${data.user.slug}?preview=true&voice`} target="_blank" rel="noreferrer">Test voice</a>:published && <a href={`/book/${data.user.slug}`} target="_blank" rel="noreferrer">Live booking page</a>}</>}/>
-      <ActivityList title={priv?"Recent activity":"Recent callbacks"} items={activity} empty="No recent activity." action={<button onClick={()=>go(priv?"Access & activity":"Inbox")}>View all</button>}/>
+        <ChannelBreakdown title="Booking channels" segments={segments}/>
+      </aside>
   </div>;
 }

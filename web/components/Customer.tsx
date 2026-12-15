@@ -6,7 +6,6 @@ import {
   Mic,
   PhoneCall,
   Send,
-  Square,
   Store,
   Layers3,
   Scissors,
@@ -17,6 +16,8 @@ import Booking, { Summary } from "./Booking";
 import { HumanChat } from "./Reception";
 import Access from "./Access";
 import GeminiCall from "./GeminiCall";
+import ReceptionistCallCard, { type CallPhase } from "./ReceptionistCallCard";
+import { ThemeSwitch } from "./WorkspaceTheme";
 import { api, id, money, Obj, weekdays } from "./lib";
 function Talk({
   slug,
@@ -30,8 +31,10 @@ function Talk({
   const peer = useRef<RTCPeerConnection | null>(null),
     media = useRef<MediaStream | null>(null),
     sound = useRef<HTMLAudioElement | null>(null),
-    [status, S] = useState("idle");
+    attempt = useRef(0),
+    [status, S] = useState<CallPhase>("idle");
   function close() {
+    attempt.current++;
     const p = peer.current;
     peer.current = null;
     if (p) {
@@ -45,6 +48,7 @@ function Talk({
   }
   useEffect(
     () => () => {
+      attempt.current++;
       if (peer.current) {
         peer.current.onconnectionstatechange = null;
         peer.current.close();
@@ -54,9 +58,14 @@ function Talk({
     [],
   );
   async function start() {
+    const current = ++attempt.current;
     S("connecting");
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      if (current !== attempt.current) {
+        stream.getTracks().forEach(track => track.stop());
+        return;
+      }
       media.current = stream;
       const pc = new RTCPeerConnection();
       peer.current = pc;
@@ -65,7 +74,7 @@ function Talk({
           sound.current.srcObject = e.streams[0];
           void sound.current
             .play()
-            .catch(() => fallback("Allow audio playback or switch to chat."));
+            .catch(() => { if (current === attempt.current) fallback("Allow audio playback or switch to chat."); });
         }
       };
       stream.getTracks().forEach((t) => pc.addTrack(t, stream));
@@ -81,11 +90,13 @@ function Talk({
       };
       const offer = await pc.createOffer();
       await pc.setLocalDescription(offer);
+      if (current !== attempt.current) return;
       const r = await api("/book/" + slug + "/voice", "POST", {
         sdp: offer.sdp,
       });
-      await pc.setRemoteDescription({ type: "answer", sdp: r.sdp });
-    } catch (e: any) {
+      if (current === attempt.current) await pc.setRemoteDescription({ type: "answer", sdp: r.sdp });
+    } catch {
+      if (current !== attempt.current) return;
       close();
       fallback(
         "Voice could not connect. Continue in chat or contact reception.",
@@ -93,31 +104,9 @@ function Talk({
     }
   }
   return (
-    <section className="panel">
-      <Mic size={26} />
-      <h2>Talk to {cfg.name}</h2>
-      <p>
-        Your AI receptionist uses your microphone during the call. You can
-        interrupt a reply or end the call at any time.
-      </p>
+    <section className="panel voice-panel">
+      <ReceptionistCallCard phase={status} name={cfg.name} onStart={start} onEnd={close}/>
       <audio autoPlay ref={sound} />
-      <button
-        className="primary"
-        disabled={status === "connecting"}
-        onClick={status === "idle" ? start : close}
-      >
-        {status === "idle" ? (
-          <>
-            <Mic size={16} /> Start conversation
-          </>
-        ) : status === "connecting" ? (
-          "Connecting…"
-        ) : (
-          <>
-            <Square size={14} /> End conversation
-          </>
-        )}
-      </button>
     </section>
   );
 }
@@ -394,7 +383,7 @@ export default function Customer({ slug }: { slug: string }) {
             )}
             {cfg.name}
           </h1>
-          <span>Booking &amp; reception</span>
+          <div className="reception-tools"><span>Booking &amp; reception</span><ThemeSwitch/></div>
         </header>
         <div className="customer-layout">
           <aside aria-label="Studio information">

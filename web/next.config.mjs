@@ -1,6 +1,7 @@
 export default {
-  output: "standalone",
+  output: process.env.VERCEL === "1" ? undefined : "standalone",
   async rewrites() {
+    if (process.env.VERCEL === "1") return [];
     return [
       {
         source: "/api/:path*",

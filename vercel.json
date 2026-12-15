@@ -1,0 +1,20 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "services": {
+    "web": { "root": "web", "framework": "nextjs" },
+    "api": { "root": "api", "framework": "fastapi", "entrypoint": "app.main:app" }
+  },
+  "rewrites": [
+    { "source": "/api/(.*)", "destination": { "service": "api" } },
+    { "source": "/(.*)", "destination": { "service": "web" } }
+  ],
+  "daemons": {
+    "dispatcher": {
+      "root": "api",
+      "entrypoint": "Dockerfile",
+      "command": ["python", "-c", "from app.delivery import dispatch; dispatch(local=True)"],
+      "instances": { "hnd1": 1 },
+      "resources": { "requests": { "memory": "1Gi" } }
+    }
+  }
+}

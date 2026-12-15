@@ -16,6 +16,18 @@ Open [the dashboard](http://localhost:3000/admin), select **Create account**, an
 
 For the native installation, back up `.local/postgres`, `.local/runtime.env`, and `.env`. Keep these files private. Configure provider credentials in `.env` and restart the services after changes.
 
+## Vercel deployment
+
+Deploy from the **repository root**. The root `vercel.json` sends `/api/*` to FastAPI and all other requests to Next.js. The production dispatcher uses the existing PostgreSQL outbox directly, so this deployment needs no Redis instance.
+
+1. Run `npx vercel@latest login`, then `npx vercel@latest link` from this directory. Select your Vercel team and project. Leave the project root at `.`.
+2. In the project's **Production** environment, set `DATABASE_URL` to your Supabase PostgreSQL session-pooler URI with TLS, `APP_SECRET` to the installation's existing signing secret (at least 32 characters), `PUBLIC_ORIGIN` to the full HTTPS origin listed under **Domains**, and `COOKIE_SECURE=true`. Keep the existing `AUTH_MODE` and `UPLOAD_STORE` settings. Add the keys for any enabled providers. The project-root `.env` is excluded from deployment uploads.
+3. Run `npx vercel@latest deploy --prod`. Open `/api/health` on the production domain and check for `{"status":"ready"}`. Open `/admin` on that same domain and sign in. Check the dispatcher under **Daemons** before relying on appointment notifications.
+
+The dispatcher runs as one 1 GiB instance in Tokyo, near the configured Supabase database. It handles confirmations, reminders, incoming WhatsApp messages and expiry cleanup. On Hobby, the 420 GB-hour monthly daemon quota covers about 17.5 days of continuous operation at this size. Once the quota is exhausted, queued work waits until the daemon resumes. [Vercel daemon limits](https://vercel.com/docs/daemons/limits)
+
+Gemini browser calls require Fluid compute and end when the API function reaches its duration limit. OpenAI browser calls and SIP use a background thread after the HTTP response, so verify the full call lifecycle before enabling those channels on Vercel. [Vercel WebSocket documentation](https://vercel.com/docs/functions/websockets)
+
 ## Container deployment
 
 ### Supabase PostgreSQL
@@ -38,6 +50,8 @@ docker compose up --build -d
 Compose starts PostgreSQL, Redis, FastAPI, the RQ worker, the outbox dispatcher, and Next.js. Compose and the native launcher have independent databases. Use one installation on these ports at a time. The web service binds to loopback. For internet access, configure a TLS reverse proxy, set `PUBLIC_ORIGIN` to its exact HTTPS origin and set `COOKIE_SECURE=true`. Keep the database and Redis private, back up persistent volumes, and run the worker and dispatcher continuously. The native installation processes the same durable outbox directly when Redis is absent.
 
 ## Demo data
+
+To seed Dr Sana's clinic in local sign-in mode, run `..\.venv\Scripts\python.exe -m app.seed_doctor` from `api` and enter the desired password, or set `SEED_DOCTOR_PASSWORD` for unattended use. Sign in as `dr.sana@example.org`. The seed publishes one general consultation at `/book/dr-sana`. Running it again preserves the clinic and its credentials.
 
 From the `api` directory, run `..\.venv\Scripts\python.exe -m app.seed` on Windows. With Compose, run `docker compose exec api python -m app.seed`. The command uses the same PostgreSQL database as the API. It creates a published salon at [the demo booking page](http://localhost:3000/book/salon-demo) with a Karachi branch, two stylists, three services, hours, two knowledge entries, a sample appointment and a callback. The sample appointment skips outbound delivery. Repeating the command preserves edits and bookings.
 

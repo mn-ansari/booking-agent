@@ -1,14 +1,10 @@
 "use client";
 import { useState } from "react";
+import { createPortal } from "react-dom";
 import {
   Plus,
   Trash2,
   Pencil,
-  MapPin,
-  Scissors,
-  Users,
-  BookOpen,
-  CalendarClock,
   X,
   Save,
 } from "lucide-react";
@@ -16,42 +12,46 @@ import { Obj, api, id, weekdays, money } from "./lib";
 export type Section =
   "branches" | "services" | "staff" | "exceptions" | "knowledge";
 type Field = [string, string, string?, string[]?];
-const specs: Record<Section, Field[]> = {
-  branches: [
-    ["id", "Branch ID"],
+const specs: Record<Section, Record<string, Field[]>> = {
+  branches: { "Branch details": [
     ["name", "Branch name"],
+    ["id", "Branch ID"],
     ["address", "Address"],
     ["map_url", "Map link", "url"],
     ["phone", "Branch phone", "tel"],
+  ], "Regional settings": [
     ["timezone", "IANA time zone"],
     ["currency", "Currency code"],
     ["country", "Country code"],
     ["payment", "Payment methods"],
+  ], "Policies": [
     ["walk_ins", "Walk-in policy", "textarea"],
     ["terms", "Booking and cancellation terms", "textarea"],
-  ],
-  services: [
-    ["id", "Service ID"],
+  ] },
+  services: { "Service details": [
     ["name", "Service name"],
+    ["id", "Service ID"],
     ["urdu", "Urdu name"],
     ["aliases", "Roman Urdu search aliases"],
     ["description", "Description", "textarea"],
+  ], "Price and timing": [
     ["price", "Price", "number"],
-    ["starting_price", "Starting price", "check"],
     ["duration", "Service duration (minutes)", "number"],
     ["prep", "Preparation (minutes)", "number"],
     ["cleanup", "Cleanup (minutes)", "number"],
     ["resource", "Required chair or room ID"],
+    ["starting_price", "Starting price", "check"],
+  ], "Availability": [
     ["branches", "Available branches", "multi"],
     ["staff", "Qualified stylists", "multi"],
-  ],
-  staff: [
-    ["id", "Stylist ID"],
+  ] },
+  staff: { "Stylist details": [
     ["name", "Display name"],
-    ["branches", "Assigned branches", "multi"],
+    ["id", "Stylist ID"],
     ["calendar_id", "Connected Google Calendar ID"],
-  ],
-  exceptions: [
+    ["branches", "Assigned branches", "multi"],
+  ] },
+  exceptions: { "Schedule exception": [
     ["id", "Exception ID"],
     ["branch", "Branch", "branch"],
     ["staff", "Stylist (blank for whole branch)", "person"],
@@ -60,15 +60,15 @@ const specs: Record<Section, Field[]> = {
     ["end", "End time", "time"],
     ["kind", "Availability", "select", ["closed", "open"]],
     ["note", "Reason"],
-  ],
-  knowledge: [
+  ] },
+  knowledge: { "Entry details": [
     ["id", "Entry ID"],
     ["title", "Question or title"],
     ["kind", "Type", "select", ["FAQ", "Offer", "Policy"]],
     ["branch", "Branch (optional)", "branchOptional"],
     ["answer", "Approved answer", "textarea"],
     ["expires", "Expiry date (optional)", "date"],
-  ],
+  ] },
 };
 const names = {
   branches: "branch",
@@ -79,17 +79,10 @@ const names = {
 };
 const heads = {
   branches: "Branches",
-  services: "Service menu",
+  services: "Services",
   staff: "Stylists",
   exceptions: "Calendar exceptions",
-  knowledge: "Business knowledge",
-};
-const icons = {
-  branches: MapPin,
-  services: Scissors,
-  staff: Users,
-  exceptions: CalendarClock,
-  knowledge: BookOpen,
+  knowledge: "Approved answers",
 };
 function fresh(kind: Section, cfg: Obj) {
   const branch = cfg.branches[0]?.id || "",
@@ -253,14 +246,13 @@ function Windows({
   );
 }
 type Props = { cfg: Obj; save: (v: Obj) => Promise<void> };
-export function Collection({ kind, cfg, save }: { kind: Section } & Props) {
+export function Collection({ kind, cfg, save, actionHost, publishedKnowledge = [] }: { kind: Section; publishedKnowledge?: Obj[]; actionHost?: HTMLElement | null } & Props) {
   const [item, I] = useState<Obj | null>(null),
     [original, A] = useState(""),
     [error, E] = useState(""),
     [busy, W] = useState(false),
     [remove, R] = useState(false);
-  const Icon = icons[kind],
-    rows: Obj[] = cfg[kind] || [];
+  const rows: Obj[] = cfg[kind] || [];
   function edit(o?: Obj) {
     A(o?.id || "");
     I(o ? structuredClone(o) : fresh(kind, cfg));
@@ -289,44 +281,50 @@ export function Collection({ kind, cfg, save }: { kind: Section } & Props) {
     }
   }
   const set = (k: string, v: any) => I({ ...item, [k]: v });
+  const add = <button className="primary" onClick={() => edit()}><Plus size={15}/> Add {names[kind]}</button>;
+  const columns = kind === "services" ? ["Service", "Duration", "Price", "Branch"]
+    : kind === "staff" ? ["Stylist", "Branch", "Weekly schedule"]
+    : kind === "knowledge" ? ["Question or title", "Type", "Scope", "Status"] : [];
+  function cells(row: Obj) {
+    const assigned = cfg.branches.filter((b: Obj) => row.branches?.includes(b.id));
+    const branchNames = assigned.map((b: Obj) => b.name).join(", ") || "—";
+    if (kind === "services") return [row.name, row.duration + " min",
+      (row.starting_price ? "From " : "") + money(row.price, assigned[0]?.currency || "PKR"), branchNames];
+    if (kind === "staff") return [row.name, branchNames, new Set((row.shifts || []).map((s: Obj) => s.day)).size + " working days"];
+    const published = publishedKnowledge.find(entry => entry.id === row.id);
+    const current = published && specs.knowledge["Entry details"].every(([key]) => published[key] === row[key]);
+    return [row.title, row.kind, cfg.branches.find((b: Obj) => b.id === row.branch)?.name || "All branches",
+      <span className="pill">{row.expires && row.expires < new Date().toISOString().slice(0,10) ? "Expired" : current ? "Published" : "Draft"}</span>];
+  }
   return (
-    <section className="panel">
+    <section className="panel collection-panel">
       <div className="section-head">
-        <div className="heading-icon">
-          <Icon size={20} />
-          <h2>{heads[kind]}</h2>
+        <div><h2>{heads[kind]}</h2>
+          {kind === "services" && <small>{rows.length} {rows.length === 1 ? "service" : "services"} in your menu.</small>}
         </div>
-        <button className="secondary" onClick={() => edit()}>
-          <Plus size={15} /> Add {names[kind]}
-        </button>
+        {actionHost ? createPortal(add, actionHost) : add}
       </div>
       {!rows.length ? (
         <div className="empty compact">
           No {heads[kind].toLowerCase()} added yet.
         </div>
+      ) : columns.length ? (
+        <div className="desk-table-wrap"><table className="desk-table">
+          <thead><tr>{columns.map(c => <th key={c} scope="col">{c}</th>)}<th scope="col"><span className="sr-only">Actions</span></th></tr></thead>
+          <tbody>{rows.map(row => <tr key={row.id}>
+            {cells(row).map((cell,i) => <td key={columns[i]} data-label={columns[i]}>{cell}</td>)}
+            <td><button className="secondary" aria-label={"Edit " + (row.name || row.title)} onClick={() => edit(row)}>Edit</button></td>
+          </tr>)}</tbody>
+        </table></div>
       ) : (
         rows.map((r) => (
           <div className="listrow" key={r.id}>
             <div>
               <b>{r.name || r.title || r.note || r.date}</b>
               <small>
-                {kind === "services"
-                  ? [
-                      money(
-                        r.price,
-                        cfg.branches.find((b: Obj) => b.id === r.branches[0])
-                          ?.currency || "PKR",
-                      ),
-                      r.duration + " min",
-                      r.id,
-                    ].join(" · ")
-                  : kind === "exceptions"
-                    ? [r.branch, r.kind, r.date, r.start + "–" + r.end].join(
-                        " · ",
-                      )
-                    : kind === "knowledge"
-                      ? r.kind + " · " + r.answer.slice(0, 75)
-                      : r.address || r.id}
+                {kind === "exceptions"
+                  ? [r.branch, r.kind, r.date, r.start + "–" + r.end].join(" · ")
+                  : r.address || r.id}
               </small>
             </div>
             <button
@@ -345,8 +343,9 @@ export function Collection({ kind, cfg, save }: { kind: Section } & Props) {
           close={() => I(null)}
         >
           <form onSubmit={submit}>
-            <div className="grid2">
-              {specs[kind].map(([key, label, type, choices]) => {
+            {Object.entries(specs[kind]).map(([group, fields]) => <fieldset className="editor-group" key={group}>
+              <legend>{group}</legend>
+              <div className="grid2">{fields.map(([key, label, type, choices]) => {
                 const val = item[key] ?? "",
                   data = type === "person" ? cfg.staff : cfg.branches;
                 if (type === "multi")
@@ -451,8 +450,8 @@ export function Collection({ kind, cfg, save }: { kind: Section } & Props) {
                     )}
                   </label>
                 );
-              })}
-            </div>
+              })}</div>
+            </fieldset>)}
             {kind === "branches" && (
               <Windows
                 name="Weekly opening hours"
@@ -483,6 +482,7 @@ export function Collection({ kind, cfg, save }: { kind: Section } & Props) {
               </p>
             )}
             <div className="actions">
+              <button type="button" className="secondary" onClick={() => I(null)}>Cancel</button>
               {original && (
                 <button
                   type="button"
@@ -510,8 +510,8 @@ export function Profile({ cfg, save }: Props) {
     }),
     [msg, M] = useState("");
   return (
-    <section className="panel">
-      <h2>Business profile</h2>
+    <section className="panel profile-panel">
+      <h2>Salon details</h2>
       <form
         onSubmit={async (e) => {
           e.preventDefault();
@@ -525,8 +525,8 @@ export function Profile({ cfg, save }: Props) {
       >
         {Object.entries({
           name: "Business name",
-          logo: "Logo URL",
           reception: "Reception contact",
+          logo: "Logo URL",
         }).map(([key, label]) => (
           <label key={key}>
             {label}
@@ -555,9 +555,8 @@ export function AgentSettings({
   const [a, A] = useState<Obj>({ ...cfg.agent }),
     [msg, M] = useState("");
   return (
-    <section className="panel">
-      <h2>Receptionist settings</h2>
-      <form
+    <div className="agent-layout">
+      <form className="agent-form"
         onSubmit={async (e) => {
           e.preventDefault();
           try {
@@ -570,6 +569,8 @@ export function AgentSettings({
           }
         }}
       >
+        <section className="panel agent-main"><h2>Receptionist settings</h2>
+        <h3>Greeting and language</h3>
         <label>
           Greeting
           <textarea
@@ -603,6 +604,30 @@ export function AgentSettings({
           .
         </p>
         {caps.voice_preview && <a className="text-button" target="_blank" rel="noreferrer" href={"/book/"+encodeURIComponent(slug)+"?preview=true&voice"}>Test Gemini voice call</a>}
+        <h3>Booking and retention</h3>
+        <div className="grid2">
+          {Object.entries({
+            lead_minutes: "Minimum booking notice (minutes)",
+            horizon_days: "Booking window (days)",
+            cancellation_hours: "Cancellation notice (hours)",
+            transcripts_days: "Consented chat retention (days)",
+          }).map(([k, label]) => (
+            <label key={k}>
+              {label}
+              <input
+                type="number"
+                required
+                min={k === "horizon_days" ? 1 : 0}
+                value={a[k]}
+                onChange={(e) => A({ ...a, [k]: Number(e.target.value) })}
+              />
+            </label>
+          ))}
+        </div>
+        <button className="primary">Save settings</button>
+        {msg && <p role="status">{msg}</p>}
+        </section>
+        <section className="panel agent-channels"><h2>Channels</h2>
         {Object.entries({
           chat: "Web chat",
           browser_voice: "Browser voice",
@@ -633,30 +658,9 @@ export function AgentSettings({
             </label>
           );
         })}
-        <div className="grid2">
-          {Object.entries({
-            lead_minutes: "Minimum booking notice (minutes)",
-            horizon_days: "Booking window (days)",
-            cancellation_hours: "Cancellation notice (hours)",
-            transcripts_days: "Consented chat retention (days)",
-          }).map(([k, label]) => (
-            <label key={k}>
-              {label}
-              <input
-                type="number"
-                required
-                min={k === "horizon_days" ? 1 : 0}
-                value={a[k]}
-                onChange={(e) => A({ ...a, [k]: Number(e.target.value) })}
-              />
-            </label>
-          ))}
-        </div>
-        <button className="primary">Save settings</button>
-        {msg && <p role="status">{msg}</p>}
+        </section>
       </form>
-      <hr />
-      <h3>Share your receptionist</h3>
+      <section className="panel agent-share"><h2>Share receptionist</h2>
       <label>
         Booking link
         <input readOnly value={location.origin + "/book/" + slug} />
@@ -674,7 +678,8 @@ export function AgentSettings({
           }
         />
       </label>
-    </section>
+      </section>
+    </div>
   );
 }
 export function Imports({ cfg, save, revision }: { revision: number } & Props) {

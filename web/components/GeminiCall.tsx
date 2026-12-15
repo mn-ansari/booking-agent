@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import { Mic, PhoneOff } from "lucide-react";
+import ReceptionistCallCard, { type CallPhase } from "./ReceptionistCallCard";
 import { api, Obj } from "./lib";
 import { Summary } from "./Booking";
 
@@ -28,7 +28,7 @@ export default function GeminiCall({ slug, name, preview, tested, approved: init
   slug: string; name: string; preview: boolean; tested: boolean; approved: boolean; fallback: (message: string) => void;
 }) {
   const ref = useRef<Call | null>(null);
-  const [phase, setPhase] = useState("idle");
+  const [phase, setPhase] = useState<CallPhase>("idle");
   const [review, setReview] = useState<Obj | null>(null);
   const [message, setMessage] = useState("");
   const [attested, setAttested] = useState(false);
@@ -53,6 +53,7 @@ export default function GeminiCall({ slug, name, preview, tested, approved: init
       call = { audio, next: 0, playing: new Set() }; ref.current = call;
       const active = call;
       await audio.resume();
+      if (ref.current !== active) return;
       const stream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true } });
       if (ref.current !== active) { stream.getTracks().forEach(t => t.stop()); return; }
       active.stream = stream;
@@ -114,11 +115,8 @@ export default function GeminiCall({ slug, name, preview, tested, approved: init
       if (!call || ref.current === call) { end(); fallback("Could not start the AI call. Allow microphone access on localhost or HTTPS, or continue in chat."); }
     }
   }
-  return <section className="panel">
-    <Mic size={26}/><h2>Call the AI receptionist</h2>
-    <p>{phase==="connected" ? "Connected. Speak naturally or interrupt a reply." : "Ask "+name+" about prices, available appointments, or a booking in English or Urdu."}</p>
-    {phase==="idle" ? <button className="primary" onClick={start}><Mic size={16}/>Start AI call</button> :
-      <button className="secondary" onClick={end}><PhoneOff size={16}/>{phase==="connecting"?"Cancel connection":"End call"}</button>}
+  return <section className="panel voice-panel">
+    <ReceptionistCallCard phase={phase} name={name} onStart={start} onEnd={end}/>
     {phase==="connected" && caption.text && <p dir="auto"><b>{caption.source === "caller" ? "You" : "Reception"}</b> {caption.text}</p>}
     {review && <div className="notice">
       {review.summary ? <><Summary s={review.summary}/><p>{review.customer}</p></> : <p>Allow reception to call {review.request?.contact} about {review.request?.summary}?</p>}

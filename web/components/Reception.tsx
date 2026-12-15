@@ -1,17 +1,16 @@
 "use client";
 import { useEffect, useState } from "react";
 import { api, id, Obj } from "./lib";
-export function StaffInbox({ branches }: { branches: Obj[] }) {
-  const [branch, B] = useState(branches[0]?.id || ""),
-    [active, A] = useState(false),
-    [rows, R] = useState<Obj[]>([]),
-    [err, E] = useState("");
+export function useHandoffs(enabled = true) {
+  const [rows, R] = useState<Obj[] | null>(null);
+  const [err, E] = useState("");
   useEffect(() => {
+    if (!enabled) return;
     let live = true;
     const read = () =>
       api("/admin/handoffs")
         .then((x) => {
-          if (live) R(x);
+          if (live) { R(x); E(""); }
         })
         .catch((e) => {
           if (live) E(e.message);
@@ -22,7 +21,14 @@ export function StaffInbox({ branches }: { branches: Obj[] }) {
       live = false;
       clearInterval(timer);
     };
-  }, []);
+  }, [enabled]);
+  return { rows, setRows: R, readError: err };
+}
+export function StaffInbox({ branches }: { branches: Obj[] }) {
+  const [branch, B] = useState(branches[0]?.id || ""),
+    [active, A] = useState(false),
+    [err, E] = useState("");
+  const {rows, setRows: R, readError} = useHandoffs();
   useEffect(() => {
     if (!branch || !active) return;
     const set = (v: boolean) =>
@@ -59,8 +65,8 @@ export function StaffInbox({ branches }: { branches: Obj[] }) {
           Available for live chat
         </label>
       </div>
-      {!rows.length && <p>No active handoffs.</p>}
-      {rows.map((r) => (
+      {rows?.length === 0 && <p>No active handoffs.</p>}
+      {rows?.map((r) => (
         <details key={r.id}>
           <summary>
             {r.branch} · {r.closed ? "Closed" : "Open"} ·{" "}
@@ -113,9 +119,9 @@ export function StaffInbox({ branches }: { branches: Obj[] }) {
           )}
         </details>
       ))}
-      {err && (
+      {(err || readError) && (
         <p role="alert" className="error">
-          {err}
+          {err || readError}
         </p>
       )}
     </section>
