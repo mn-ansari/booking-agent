@@ -9,11 +9,19 @@ from psycopg.errors import UniqueViolation
 from psycopg.types.json import Jsonb
 from pydantic import EmailStr, Field, ValidationInfo, field_validator
 from .db import audit, db, deny, digest, limit
-from .models import Branch, Catalog, Label, Model
+from .models import Branch, BusinessType, Catalog, Label, Model
 
 router = APIRouter(prefix="/api/auth")
 COOKIE = "salon_session"
 DOCTOR_DEMO_EMAIL = "dr.sana@example.org"
+GREETINGS: dict[BusinessType, str] = {
+    "salon": "Which salon service would you like to book?",
+    "gym": "When would you like to book a training session?",
+    "clinic": "When would you like to schedule your appointment?",
+    "bakery": "When would you like to pick up your order?",
+    "restaurant": "How many people would you like a table for?",
+    "other": "What would you like to book today?",
+}
 
 
 class Credentials(Model):
@@ -34,6 +42,7 @@ class LocalLogin(Credentials):
 
 class Register(Credentials):
     name: Label
+    business_type: BusinessType | None = None
     slug: str = Field(pattern=r"^[a-z0-9][a-z0-9-]{1,58}[a-z0-9]$")
 
 
@@ -93,10 +102,16 @@ def branch_access(user, branch):
         deny(403, "This branch is outside your assignment.")
 
 
-def create_workspace(c, name, slug, email, password, *, tenant=None):
+def create_workspace(c, name, slug, email, password, *, tenant=None, business_type=None):
     from .providers import configured
     tenant, uid = tenant or uuid4(), uuid4()
-    cfg = Catalog(name=name, branches=[Branch(id="main", name="Main branch")])
+    cfg = Catalog(
+        name=name,
+        business_type=business_type,
+        branches=[Branch(id="main", name="Main branch")],
+    )
+    if business_type:
+        cfg.agent.greeting = GREETINGS[business_type]
     cfg.agent.chat_provider = next((p for p in ("openai","gemini","groq") if configured(p)), "openai")
     c.execute(
         "INSERT INTO salons(id,slug,draft) VALUES(%s,%s,%s)",
@@ -127,6 +142,7 @@ def register(body: Register, request: Request, response: Response):
                 body.slug,
                 body.email.lower(),
                 hash_password(body.password),
+                business_type=body.business_type,
             )
             return session(c, response, uid)
     except UniqueViolation:
@@ -166,11 +182,12 @@ def logout(request: Request, response: Response):
 
 @router.get("/config")
 def config():
-    return {"mode": os.getenv("AUTH_MODE", "local")}
+    return {"mode": os.getenv("AUTH_MODE", "local"), "greetings": GREETINGS}
 
 
 class CloudLogin(Credentials):
     name: str = ""
+    business_type: BusinessType | None = None
     setup: bool = False
     slug: str = Field(default="", pattern=r"^(|[a-z0-9][a-z0-9-]{1,58}[a-z0-9])$")
 
@@ -209,6 +226,8 @@ def cloud(body: CloudLogin, request: Request, response: Response):
         uid = (
             user["id"]
             if user
-            else create_workspace(c, body.name, body.slug, email, None)
+            else create_workspace(
+                c, body.name, body.slug, email, None, business_type=body.business_type
+            )
         )
         return session(c, response, uid)

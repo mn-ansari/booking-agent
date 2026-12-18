@@ -134,7 +134,7 @@ def sideband(call_id, slug, route, ready=None):
                 {
                     "type": "response.create",
                     "response": {
-                        "instructions": "Introduce yourself as the salon's AI receptionist and ask how you may help."
+                        "instructions": "Introduce yourself as the business's AI receptionist and use its greeting preference or ask how you may help."
                     },
                 }
             )

@@ -55,7 +55,7 @@ def schema(name, description, cls):
 TOOLS = [
     schema(
         "unanswered_question",
-        "Record a missing knowledge topic before offering reception when salon data cannot answer a business question.",
+        "Record a missing knowledge topic before offering reception when business data cannot answer a question.",
         Unanswered,
     ),
     schema(
@@ -75,7 +75,7 @@ TOOLS = [
     ),
     schema(
         "salon_information",
-        "Read approved salon services, branch information, policies and current offers.",
+        "Read approved services, branch information, policies and current offers.",
         Empty,
     ),
     schema(
@@ -88,12 +88,15 @@ TOOLS = [
 
 def instructions(cfg, slug, route):
     now = {b.id: datetime.now(ZoneInfo(b.timezone)).strftime("%A %Y-%m-%d %H:%M %Z") for b in cfg.branches}
+    business = cfg.business_type
+    context = f" This business is a {business}." if business and business != "other" else ""
     return (
         "You are the AI receptionist for "
         + cfg.name
-        + ". Introduce yourself as an AI receptionist. "
+        + "." + context
+        + " Introduce yourself as an AI receptionist. "
         "Answer briefly in English, Pakistani Urdu script or Roman Urdu. Follow the customer's latest language, including code switching. "
-        "Ask one question at a time. Clarify ambiguous dates, names and times. Keep the chosen branch and stylist unless the customer agrees. "
+        "Ask one question at a time. Clarify ambiguous dates, names and times. Keep the chosen branch and staff member unless the customer agrees. "
         "Use salon_information for business facts and availability for real slots. Structured prices, hours and policy take priority over FAQ text. "
         "Only offer times returned by availability. Use its weekday, date and local time when speaking to the customer. "
         "For a weekday alone let availability resolve the date. If a stated weekday and date disagree, clarify which the customer means. "

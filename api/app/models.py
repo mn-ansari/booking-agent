@@ -6,6 +6,7 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 Key = Annotated[str, Field(pattern=r"^[a-zA-Z0-9_-]{1,64}$")]
+BusinessType = Literal["salon", "gym", "clinic", "bakery", "restaurant", "other"]
 Label = Annotated[str, Field(min_length=1, max_length=160)]
 Clock = Annotated[str, Field(pattern=r"^(?:[01]\d|2[0-3]):[0-5]\d$")]
 
@@ -130,6 +131,7 @@ class Agent(Model):
 
 class Catalog(Model):
     name: Label
+    business_type: BusinessType | None = None
     logo: str = ""
     reception: str = ""
     branches: list[Branch] = Field(max_length=100)

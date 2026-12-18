@@ -1,0 +1,98 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 620 430" fill="none">
+  <defs>
+    <radialGradient id="shell" cx=".35" cy=".18" r=".85">
+      <stop stop-color="white"/><stop offset=".48" stop-color="#fafaff"/>
+      <stop offset=".8" stop-color="#dfdffc"/><stop offset=".95" stop-color="#c2bcf7"/><stop offset="1" stop-color="#eee3ff"/>
+    </radialGradient>
+    <radialGradient id="violet" cx=".32" cy=".18" r=".85">
+      <stop stop-color="#c2abff"/><stop offset=".35" stop-color="#946bff"/>
+      <stop offset=".8" stop-color="#6440df"/><stop offset="1" stop-color="#4424ae"/>
+    </radialGradient>
+    <linearGradient id="band" x2="0" y2="1">
+      <stop stop-color="#b297ff"/><stop offset=".35" stop-color="#8258f9"/><stop offset="1" stop-color="#4920bb"/>
+    </linearGradient>
+    <linearGradient id="glass" x2=".3" y2="1">
+      <stop stop-color="#433d76"/><stop offset=".62" stop-color="#171733"/><stop offset="1" stop-color="#302969"/>
+    </linearGradient>
+    <linearGradient id="shine" x2="0" y2="1">
+      <stop stop-color="white" stop-opacity=".33"/><stop offset="1" stop-color="white" stop-opacity="0"/>
+    </linearGradient>
+    <filter id="drop" x="-60%" y="-60%" width="220%" height="240%">
+      <feDropShadow dx="1" dy="13" stdDeviation="10" flood-color="#6635ba" flood-opacity=".22"/>
+    </filter>
+    <filter id="soft" x="-80%" y="-150%" width="260%" height="400%"><feGaussianBlur stdDeviation="9"/></filter>
+    <filter id="glow" x="-70%" y="-70%" width="240%" height="240%">
+      <feGaussianBlur stdDeviation="4" result="light"/>
+      <feMerge><feMergeNode in="light"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <path id="star" d="M0-17Q2-2 14 0Q2 2 0 17Q-2 2-14 0Q-2-2 0-17"/>
+  </defs>
+  <g stroke="white" stroke-opacity=".75" stroke-width="1.5">
+    <ellipse cx="310" cy="219" rx="285" ry="108" transform="rotate(-17 310 219)"/>
+    <ellipse cx="310" cy="219" rx="240" ry="161" transform="rotate(24 310 219)" opacity=".58"/>
+  </g>
+  <g fill="white">
+    <use href="#star" transform="translate(187 63) scale(1.3)"/>
+    <use href="#star" transform="translate(167 88) scale(.58)"/>
+    <use href="#star" transform="translate(468 330) scale(1.35)"/>
+    <use href="#star" transform="translate(493 307) scale(.65)"/>
+    <circle cx="81" cy="213" r="5"/><circle cx="511" cy="199" r="5"/><circle cx="422" cy="65" r="4"/>
+  </g>
+  <g fill="#9367f4">
+    <use href="#star" transform="translate(71 155) scale(.74)"/>
+    <use href="#star" transform="translate(561 227) scale(.94)"/>
+    <use href="#star" transform="translate(213 359) scale(.7)"/>
+  </g>
+  <ellipse cx="309" cy="392" rx="75" ry="9" fill="#7751cc" opacity=".26" filter="url(#soft)"/>
+  <!-- Calendar and conversation bubble -->
+  <g transform="translate(54 252) rotate(-12 50 50)" filter="url(#drop)">
+    <rect y="5" width="98" height="94" rx="21" fill="#baaff7"/>
+    <rect width="98" height="94" rx="21" fill="url(#shell)"/>
+    <path d="M0 30V21Q0 0 21 0H77Q98 0 98 21V30Z" fill="url(#band)"/>
+    <path d="M25-4V11M73-4V11" stroke="white" stroke-width="8" stroke-linecap="round"/>
+    <circle cx="49" cy="60" r="22" fill="#7653f7"/>
+    <path d="m39 60 7 7 13-15" stroke="white" stroke-linecap="round" stroke-linejoin="round" stroke-width="5"/>
+  </g>
+  <g transform="translate(468 65) rotate(12 52 42)" filter="url(#drop)">
+    <path d="M30 0H72Q103 0 103 31V43Q103 75 72 75H47L22 93Q17 96 18 89L21 74Q0 70 0 43V31Q0 0 30 0Z" fill="url(#violet)"/>
+    <path d="M10 24Q11 6 33 6H72Q93 6 96 24" stroke="url(#shine)" stroke-width="4" stroke-linecap="round"/>
+    <g fill="white"><circle cx="30" cy="37" r="6"/><circle cx="52" cy="37" r="6"/><circle cx="74" cy="37" r="6"/></g>
+  </g>
+  <!-- Floating receptionist -->
+  <g filter="url(#drop)">
+    <g transform="rotate(5 310 283)">
+      <ellipse cx="221" cy="279" rx="24" ry="48" transform="rotate(33 221 279)" fill="url(#shell)"/>
+      <ellipse cx="399" cy="276" rx="24" ry="48" transform="rotate(-36 399 276)" fill="url(#shell)"/>
+      <path d="M230 262C230 213 390 213 390 262C390 309 361 355 310 355S230 309 230 262Z" fill="url(#shell)"/>
+      <ellipse cx="310" cy="254" rx="65" ry="15" fill="#8170cc" opacity=".5" filter="url(#soft)"/>
+      <g transform="translate(306 300) rotate(-35)" stroke="#8054ec" stroke-width="3.5">
+        <circle r="15"/><ellipse rx="23" ry="6.5"/><circle cx="13" cy="-5" r="3" fill="#8054ec"/>
+      </g>
+    </g>
+    <g transform="rotate(-6 310 173)">
+      <path d="M180 176V156C180 6 440 6 440 156V176" stroke="#4527a3" stroke-width="15"/>
+      <path d="M180 162C180 4 440 4 440 162" stroke="url(#band)" stroke-width="14"/>
+      <rect x="182" y="72" width="256" height="190" rx="91" fill="url(#shell)"/>
+      <path d="M212 121Q235 75 312 79Q374 75 407 121" stroke="url(#shine)" stroke-width="9"/>
+      <rect x="200" y="111" width="214" height="134" rx="65" fill="#fff" opacity=".7"/>
+      <rect x="200" y="107" width="214" height="134" rx="65" fill="url(#glass)" stroke="#b7b5da" stroke-width="3"/>
+      <path d="M212 169Q219 116 274 116H341Q376 116 391 137Q313 117 212 169" fill="url(#shine)"/>
+      <g fill="#99f6ff" filter="url(#glow)">
+        <rect x="255" y="151" width="17" height="35" rx="9"/>
+        <rect x="337" y="151" width="17" height="35" rx="9"/>
+        <path d="M289 197Q304 213 320 197" stroke="#99f6ff" stroke-width="6" stroke-linecap="round" fill="none"/>
+      </g>
+      <g fill="#ff94df" opacity=".85">
+        <ellipse cx="247" cy="193" rx="10" ry="4"/><ellipse cx="363" cy="193" rx="10" ry="4"/>
+      </g>
+      <g fill="url(#violet)">
+        <rect x="160" y="144" width="41" height="73" rx="20"/>
+        <rect x="415" y="144" width="46" height="73" rx="21"/>
+      </g>
+      <rect x="430" y="153" width="32" height="55" rx="16" fill="#b9a3fe"/>
+      <rect x="434" y="154" width="29" height="52" rx="15" fill="url(#violet)"/>
+      <path d="M435 203Q433 240 378 238" stroke="#442c93" stroke-width="7" stroke-linecap="round"/>
+      <rect x="351" y="227" width="36" height="21" rx="10" fill="url(#violet)"/>
+    </g>
+  </g>
+</svg>

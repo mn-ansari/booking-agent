@@ -38,6 +38,7 @@ class SalonWorkflows(unittest.TestCase):
             "/api/auth/register",
             json={
                 "name": "Integration salon",
+                "business_type": "salon",
                 "slug": cls.slug,
                 "email": cls.slug + "@example.org",
                 "password": cls.password,
@@ -47,6 +48,9 @@ class SalonWorkflows(unittest.TestCase):
         home = cls.client.get("/api/admin").json()
         cls.tenant = home["user"]["salon"]
         cfg = home["draft"]
+        greetings = cls.client.get("/api/auth/config").json()["greetings"]
+        assert cfg["business_type"] == "salon"
+        assert cfg["agent"]["greeting"] == greetings["salon"]
         hours = [{"day": i, "start": "09:00", "end": "18:00"} for i in range(7)]
         cfg["branches"][0]["hours"] = hours
         cfg["staff"] = [
@@ -294,6 +298,38 @@ class SalonWorkflows(unittest.TestCase):
                 params={"day": day.isoformat(), "branch": "main", "service": "cut"},
             )
         )
+
+    def test_verified_cloud_setup_uses_selected_business_greeting(self):
+        slug = "cloud-" + uuid4().hex[:12]
+        email = slug + "@example.org"
+        settings = {
+            "AUTH_MODE": "supabase",
+            "SUPABASE_URL": "https://example.org",
+            "SUPABASE_ANON_KEY": "test",
+        }
+        with (
+            TestClientWithoutLifespan() as owner,
+            patch.dict(os.environ, settings),
+            patch("app.auth.httpx.post") as token,
+            patch("app.auth.httpx.get") as verified,
+        ):
+            token.return_value.json.return_value = {"access_token": "test"}
+            verified.return_value.json.return_value = {
+                "email": email, "email_confirmed_at": "2026-01-01"
+            }
+            credentials = {"email": email, "password": self.password}
+            endpoint = "/api/auth/supabase"
+            self.assertTrue(owner.post(endpoint, json=credentials).json()["setup"])
+            details = dict(credentials, setup=True, name="Test Gym", slug=slug)
+            self.assertEqual(
+                owner.post(endpoint, json=dict(details, business_type="unknown")).status_code,
+                422,
+            )
+            self.assert_result(owner.post(endpoint, json=dict(details, business_type="gym")))
+            draft = owner.get("/api/admin").json()["draft"]
+            greetings = owner.get("/api/auth/config").json()["greetings"]
+            self.assertEqual(draft["business_type"], "gym")
+            self.assertEqual(draft["agent"]["greeting"], greetings["gym"])
 
     def test_staff_callback_and_role(self):
         payload = {

@@ -229,61 +229,6 @@ hr {
 .eyebrow {
   color: #566d58;
 }
-.auth {
-  display: grid;
-  grid-template-columns: 1.04fr 1fr;
-  min-height: 100dvh;
-  background: #fafbf8;
-}
-.auth-photo {
-  margin: 1.1rem 0 1.1rem 1.1rem;
-  border-radius: 18px;
-  min-height: 610px;
-  position: relative;
-  overflow: hidden;
-  background: #36443a url("/studio.jpg") center 48% / cover;
-}
-.auth-photo:before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(180deg, #152d2369, transparent 40%, #10281ed9);
-}
-.photo-content {
-  position: absolute;
-  inset: 0;
-  padding: clamp(1.5rem, 4vw, 4rem);
-  color: white;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-}
-.photo-content h1 {
-  font-size: clamp(3rem, 5.1vw, 5.7rem);
-  line-height: 1.04;
-  margin: 0.8rem 0 1rem;
-}
-.photo-content em {
-  font-weight: 400;
-  color: #e1edca;
-}
-.photo-content .eyebrow {
-  color: #e6ecd9;
-}
-.auth-side {
-  display: grid;
-  place-items: center;
-  padding: 2rem;
-}
-.auth-form {
-  width: min(100%, 390px);
-}
-.auth-form h1 {
-  margin: 1rem 0 0.6rem;
-}
-.auth-form p {
-  line-height: 1.6;
-}
 .switch,
 .tabs {
   display: flex;
@@ -315,21 +260,6 @@ hr {
   background: white;
   box-shadow: 0 1px 4px #142f2020;
 }
-.input-icon {
-  position: relative;
-}
-.input-icon input {
-  padding-right: 2.6rem;
-}
-.input-icon button {
-  position: absolute;
-  right: 0.6rem;
-  top: 50%;
-  transform: translateY(-50%);
-  color: var(--muted);
-  border: 0;
-  background: none;
-}
 .secure {
   display: flex;
   align-items: center;
@@ -337,7 +267,6 @@ hr {
   gap: 0.4rem;
   margin-top: 1.5rem;
 }
-.mobilebrand,
 .mobile,
 .shade {
   display: none;
@@ -911,9 +840,6 @@ details[open] summary {
     align-items: flex-start;
     flex-wrap: wrap;
   }
-  .auth-photo {
-    min-height: 560px;
-  }
 }
 @media (max-width: 760px) {
   .sidebar {
@@ -930,8 +856,7 @@ details[open] summary {
     z-index: 10;
     border: 0;
   }
-  .mobile,
-  .mobilebrand {
+  .mobile {
     display: flex;
   }
   .main {
@@ -939,19 +864,6 @@ details[open] summary {
   }
   .workspace {
     padding-top: 1.5rem;
-  }
-  .auth {
-    display: block;
-  }
-  .auth-photo {
-    display: none;
-  }
-  .auth-side {
-    min-height: 100dvh;
-    padding: 1.4rem;
-  }
-  .mobilebrand {
-    margin-bottom: 2rem;
   }
   .overview-grid,
   .customer-layout {
